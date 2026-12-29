@@ -79,7 +79,10 @@ Then:
 ```bash
 curl localhost:8080/health
 curl localhost:8080/twiml    # TwiML Twilio would receive
-curl localhost:8080/leads    # summaries of calls since boot
+curl localhost:8080/leads    # installer dashboard (HTML)
+curl "localhost:8080/leads?demo=1"  # labelled demo leads for screenshots
+curl localhost:8080/api/leads       # JSON leads + judge triggers
+curl localhost:8080/judge           # judge call trigger form
 ```
 
 `npm run mock` boots the server on an ephemeral port, plays a scripted
@@ -124,18 +127,41 @@ this scaffold spends money.
 ```
 src/types.ts      LeadSlots, score types, service areas
 src/qualifier.ts  slot extraction, flow, guardrails, scoring, summary
+src/extractor.ts  SlotExtractor interface, optional LLM + rule fallback
+src/dashboard.ts  lead dashboard, demo leads, judge trigger page
 src/twiml.ts      <Connect><ConversationRelay> TwiML builder
 src/server.ts     HTTP endpoints + /relay WebSocket protocol
 src/mock.ts       scripted end-to-end mock call
+submission/       demo script, Devpost draft, screenshots plan, checklist
 test/             node:test unit tests
 ```
 
+## Dashboard and judge trigger
+
+`GET /` and `GET /leads` render the installer dashboard: lead cards, score
+badge, budget, load, timeline, visit, flags, transcript and next action, with
+hot/warm/cold filters. `GET /leads?demo=1` shows labelled fictional demo
+leads for screenshots when no real call has landed yet. `GET /api/leads`
+returns JSON.
+
+`GET /judge` is the outbound trigger form for hackathon judges.
+`POST /judge/call` validates international phone format and consent, applies
+a honeypot and hourly rate limit, then records the request. Default
+`JUDGE_CALL_MODE=mock` means no Twilio API call and no charge. Live calling
+stays an owner gate after number, credit and consent checks.
+
+## LLM extraction
+
+Rules always run first. If `LLM_API_KEY`, `LLM_ENDPOINT` and `LLM_MODEL` are
+set in the host secret store, an OpenAI-compatible model fills slot gaps as
+JSON. Output is whitelist-sanitized into `LeadSlots`; timeout, HTTP error or
+bad JSON falls back to rules. No key means pure rules and zero spend.
+
 ## Roadmap
 
-- LLM slot extraction behind the same `LeadSlots` interface
-- Persistent lead store + installer dashboard
+- Persistent lead store
 - SMS/WhatsApp lead summary and visit reminder
-- Outbound "call me" trigger for judges
+- Live outbound judge call after credit and consent test
 - Nigerian English / light Pidgin understanding examples
 
 ## License
