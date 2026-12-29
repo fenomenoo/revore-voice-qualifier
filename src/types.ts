@@ -29,7 +29,11 @@ export interface LeadSlots {
   load: LoadProfile;
   budgetNgn?: number;
   budgetBand?: BudgetBand;
+  /** Original budget wording, e.g. a range or a dollar amount, for the installer. */
+  budgetNote?: string;
   timeline?: Timeline;
+  /** Original timeline wording when it was vague, for the installer. */
+  timelineNote?: string;
   name?: string;
   callbackNumber?: string;
   visitSlot?: string;
